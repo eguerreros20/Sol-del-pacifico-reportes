@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#075e54">
+<title>SOL DEL PACÍFICO – Reportes Operativos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#17211f;background:#f3f6f5}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:720px;margin:auto;padding:16px}
+header{background:#075e54;color:white;padding:22px 18px;border-radius:18px;margin:8px 0 16px}
+header h1{font-size:21px;margin:0 0 5px}header p{margin:0;opacity:.88;font-size:13px}
+.card{background:white;border:1px solid #dce5e2;border-radius:16px;padding:16px;margin:12px 0}
+h2{font-size:16px;margin:0 0 13px;color:#075e54}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd7d3;border-radius:10px;font:inherit;background:white;color:#17211f}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choice{display:flex;gap:8px;flex-wrap:wrap}.choice label{margin:0;display:flex;align-items:center;gap:6px;border:1px solid #cbd7d3;padding:10px 12px;border-radius:10px;font-weight:500}.choice input{width:auto}
+small,.hint{color:#63716d;font-size:12px}
+button{border:0;border-radius:11px;padding:14px 16px;font-weight:750;font-size:14px;cursor:pointer;width:100%;margin-top:10px}
+.primary{background:#075e54;color:white}.secondary{background:#e7efec;color:#075e54}
+#output{white-space:pre-wrap;line-height:1.55;font-size:14px;background:#f7faf9;border:1px solid #dce5e2;border-radius:12px;padding:14px;overflow-wrap:anywhere}
+.hidden{display:none}.counts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+footer{text-align:center;color:#71807b;font-size:11px;padding:12px}
+@media(max-width:420px){.wrap{padding:10px}.grid{gap:8px}.card{padding:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>🇵🇪 SOL DEL PACÍFICO</h1><p>Generador de reportes operativos · Acceso móvil</p></header>
+
+<section class="card">
+<h2>1. Datos generales</h2>
+<label for="date">Fecha del reporte</label><input id="date" type="date">
+<label>Movimiento</label><div class="choice">
+<label><input type="radio" name="movement" value="SALIDA" checked>SALIDA</label>
+<label><input type="radio" name="movement" value="INGRESO">INGRESO</label></div>
+<label>Estado de las unidades</label><div class="choice">
+<label><input type="radio" name="state" value="cargadas" checked>Cargadas</label>
+<label><input type="radio" name="state" value="vacías">Vacías</label></div>
+<label>Bravo</label><div class="choice">
+<label><input type="radio" name="bravo" value="06" checked>06</label>
+<label><input type="radio" name="bravo" value="50">50</label></div>
+</section>
+
+<section class="card">
+<h2>2. Horarios de unidades</h2>
+<strong>PORTACONTENEDORES</strong>
+<div class="grid">
+<div><label for="p1">Primera unidad</label><input id="p1" type="time" value="05:08"></div>
+<div><label for="u1">Última unidad</label><input id="u1" type="time" value="05:38"></div>
+</div>
+<strong>ENCAPSULADOS</strong>
+<div class="grid">
+<div><label for="p2">Primera unidad</label><input id="p2" type="time" value="05:58"></div>
+<div><label for="u2">Última unidad</label><input id="u2" type="time" value="06:00"></div>
+</div>
+</section>
+
+<section class="card">
+<h2>3. Cantidad de unidades</h2>
+<p class="hint">Las categorías con cantidad 00 o vacía se omiten automáticamente.</p>
+<div class="counts">
+<div><label for="pcc">PCC</label><input id="pcc" type="number" min="0" step="1" value="59"><small>Portacontenedores cargados</small></div>
+<div><label for="ecc">ECC</label><input id="ecc" type="number" min="0" step="1" value="05"><small>Encapsulados cargados</small></div>
+<div><label for="pcv">PCV</label><input id="pcv" type="number" min="0" step="1" value="00"><small>Portacontenedores vacíos</small></div>
+<div><label for="ecv">ECV</label><input id="ecv" type="number" min="0" step="1" value="00"><small>Encapsulados vacíos</small></div>
+</div>
+<label for="obs">Observaciones (opcional)</label><textarea id="obs" rows="3" placeholder="Novedades u observaciones..."></textarea>
+<button class="primary" id="generate">GENERAR REPORTE</button>
+</section>
+
+<section class="card hidden" id="result">
+<h2>4. Reporte listo para WhatsApp</h2>
+<div id="output"></div>
+<button class="primary" id="copy">COPIAR REPORTE</button>
+<p class="hint" id="copyStatus" aria-live="polite"></p>
+</section>
+<section class="card">
+<button class="secondary" id="reset">LIMPIAR FORMULARIO</button>
+<p class="hint">Consejo: en Chrome de Android, abre esta página desde su dirección web, toca ⋮ y elige “Agregar a pantalla principal” o “Instalar aplicación”.</p>
+</section>
+<footer> SOL DEL PACÍFICO · Reportes Operativos</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const selected=name=>document.querySelector(`input[name="${name}"]:checked`).value;
+function setToday(){const d=new Date();const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);$('date').value=local.toISOString().slice(0,10)}
+setToday();
+function build(){
+ const date=$('date').value;
+ if(!date){alert('Selecciona la fecha del reporte.');return null}
+ const dateText=date.split('-').reverse().join('-');
+ const cats=[['PCC',$('pcc').value],['ECC',$('ecc').value],['PCV',$('pcv').value],['ECV',$('ecv').value]]
+ .filter(([k,v])=>v.trim()!=='' && Number(v)>0)
+ .map(([k,v])=>`${String(Math.floor(Number(v))).padStart(2,'0')} ${k}`);
+ if(!cats.length){alert('Ingresa al menos una cantidad mayor que cero.');return null}
+ const time=v=>v||'--:--';
+ let msg=`*_🇵🇪 SOL DEL PACIFICO 🇵🇪_*
+
+*_Fecha: ${dateText}_*
+*_Reporte de ${selected('movement')} de unidades ${selected('state')}, por bravo ${selected('bravo')}._*
+
+_*PORTACONTENEDORES*_
+* *_Primera unidad: ${time($('p1').value)} hrs._*
+* _*Última unidad: ${time($('u1').value)} hrs.*_
+
+_*ENCAPSULADOS*_
+* *_Primera unidad: ${time($('p2').value)} hrs._*
+* _*Última unidad: ${time($('u2').value)} hrs.*_
+
+*_TOTAL ${cats.join(', ')}._*`;
+ if($('obs').value.trim())msg+=`\n\n*_OBSERVACIONES:_*\n${$('obs').value.trim()}`;
+ return msg;
+}
+$('generate').addEventListener('click',()=>{const msg=build();if(msg){$('output').textContent=msg;$('result').classList.remove('hidden');$('copyStatus').textContent='';$('result').scrollIntoView({behavior:'smooth'})}});
+$('copy').addEventListener('click',async()=>{const text=$('output').textContent;try{await navigator.clipboard.writeText(text);$('copyStatus').textContent='Reporte copiado. Abre WhatsApp y pega el mensaje.'}catch(e){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();$('copyStatus').textContent='Reporte copiado. Abre WhatsApp y pega el mensaje.'}});
+$('reset').addEventListener('click',()=>{if(!confirm('¿Limpiar todos los datos del formulario?'))return;document.querySelector('input[name="movement"][value="SALIDA"]').checked=true;document.querySelector('input[name="state"][value="cargadas"]').checked=true;document.querySelector('input[name="bravo"][value="06"]').checked=true;['p1','u1','p2','u2'].forEach((id,i)=>$(id).value=['05:08','05:38','05:58','06:00'][i]);['pcc','ecc','pcv','ecv'].forEach(id=>$(id).value='00');$('obs').value='';setToday();$('result').classList.add('hidden')});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
